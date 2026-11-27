@@ -10,7 +10,7 @@
 #include "job.h"
 
 static char queue_dir[600];
-
+static char logs_dir[600];
 static int make_dir(const char *path)
 {
     if (mkdir(path, 0755) != 0 && errno != EEXIST) {
@@ -37,7 +37,7 @@ int job_init(void)
     }
     snprintf(queue_dir, sizeof queue_dir, "%s/queue", base);
     snprintf(logs, sizeof logs, "%s/logs", base);
-
+    snprintf(logs_dir, sizeof logs_dir, "%s", logs);
     if (make_dir(base) || make_dir(queue_dir) || make_dir(logs))
         return -1;
     return 0;
@@ -182,4 +182,8 @@ int prio_parse(const char *s)
     if (strcmp(s, "medium") == 0 || strcmp(s, "med") == 0) return 1;
     if (strcmp(s, "low") == 0)    return 0;
     return -1;
+}
+const char *job_logs_dir(void)
+{
+    return logs_dir;
 }

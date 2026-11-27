@@ -28,5 +28,5 @@ int         job_load(int id, Job *j);       /* 0 on success */
 int        *job_all_ids(int *count);        /* sorted array, caller must free() */
 const char *prio_name(int p);
 int         prio_parse(const char *s);      /* -1 if invalid */
-
+const char *job_logs_dir(void);
 #endif

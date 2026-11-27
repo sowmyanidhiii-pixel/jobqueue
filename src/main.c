@@ -4,12 +4,13 @@
 #include <time.h>
 
 #include "job.h"
-
+#include "runner.h"
 static void usage(void)
 {
     puts("Usage:");
     puts("  jq add \"<command>\" [--priority high|medium|low] [--retries N] [--timeout SECONDS]");
     puts("  jq list");
+    puts("  jq run <id>");
 }
 
 static int parse_nonneg(const char *s, int *out)
@@ -108,6 +109,35 @@ static int cmd_list(void)
     return 0;
 }
 
+static int cmd_run(int argc, char **argv)
+{
+    if (argc < 3) {
+        usage();
+        return 1;
+    }
+    char *end;
+    long id = strtol(argv[2], &end, 10);
+    if (*argv[2] == '\0' || *end != '\0' || id <= 0) {
+        fprintf(stderr, "jq: job id must be a positive number\n");
+        return 1;
+    }
+    if (job_init() != 0)
+        return 1;
+
+    Job j;
+    if (job_load((int)id, &j) != 0) {
+        fprintf(stderr, "jq: job %ld not found\n", id);
+        return 1;
+    }
+    printf("Running job %d: %s\n", j.id, j.command);
+    int code = run_job(&j);
+    if (code < 0)
+        return 1;
+    printf("Job %d finished with exit code %d (%s)\n", j.id, code, j.state);
+    printf("Log: %s/job_%d.log\n", job_logs_dir(), j.id);
+    return code == 0 ? 0 : 1;
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 2) {
@@ -118,6 +148,8 @@ int main(int argc, char **argv)
         return cmd_add(argc, argv);
     if (strcmp(argv[1], "list") == 0)
         return cmd_list();
+    if (strcmp(argv[1], "run") == 0)
+        return cmd_run(argc, argv);
     if (strcmp(argv[1], "-h") == 0 || strcmp(argv[1], "--help") == 0) {
         usage();
         return 0;
