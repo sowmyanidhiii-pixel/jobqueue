@@ -1,0 +1,13 @@
+PASS: 1 priority order is high, medium, low
+PASS: 2 never more than 2 jobs at once (peak=2)
+PASS: 3a failing job ran 3 times (1 + 2 retries)
+PASS: 3b final state is failed
+PASS: 4a job killed by timeout (took 2 s)
+PASS: 4b state is failed
+PASS: 4c log mentions the timeout
+PASS: 5a cancelled job has state cancelled
+PASS: 5b cancelled job never ran
+PASS: 6 no zombie processes (found 0)
+PASS: 7 dependent job waits for its parent (A then B)
+-----
+Passed: 11   Failed: 0

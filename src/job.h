@@ -5,28 +5,32 @@
 
 #define MAX_CMD 512
 
-#define STATE_PENDING "pending"
-#define STATE_RUNNING "running"
-#define STATE_DONE    "done"
-#define STATE_FAILED  "failed"
+#define STATE_PENDING   "pending"
+#define STATE_RUNNING   "running"
+#define STATE_DONE      "done"
+#define STATE_FAILED    "failed"
+#define STATE_CANCELLED "cancelled"
 
 typedef struct {
     int    id;
     char   command[MAX_CMD];
     int    priority;      /* 0 = low, 1 = medium, 2 = high */
-    int    retries;       /* how many retries are allowed */
-    int    attempts;      /* how many times it has been run */
+    int    retries;       /* retries allowed after the first attempt */
+    int    attempts;      /* how many times it has been started */
     int    timeout;       /* seconds, 0 = no timeout */
+    int    after;         /* id of a job that must finish OK first, 0 = none */
     char   state[16];
     time_t created;
+    time_t next_try;      /* do not start before this time (retry delay) */
 } Job;
 
-int         job_init(void);                 /* create ~/.jq folders */
-int         job_next_id(void);              /* next free job id, -1 on error */
-int         job_save(const Job *j);         /* 0 on success */
-int         job_load(int id, Job *j);       /* 0 on success */
-int        *job_all_ids(int *count);        /* sorted array, caller must free() */
+int         job_init(void);
+int         job_next_id(void);
+int         job_save(const Job *j);
+int         job_load(int id, Job *j);
+int        *job_all_ids(int *count);
 const char *prio_name(int p);
-int         prio_parse(const char *s);      /* -1 if invalid */
+int         prio_parse(const char *s);
 const char *job_logs_dir(void);
+
 #endif

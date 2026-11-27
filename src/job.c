@@ -11,6 +11,7 @@
 
 static char queue_dir[600];
 static char logs_dir[600];
+
 static int make_dir(const char *path)
 {
     if (mkdir(path, 0755) != 0 && errno != EEXIST) {
@@ -22,7 +23,7 @@ static int make_dir(const char *path)
 
 int job_init(void)
 {
-    char base[512], logs[600];
+    char base[512];
     const char *env = getenv("JQ_HOME");   /* lets tests use a separate folder */
 
     if (env && *env) {
@@ -36,11 +37,16 @@ int job_init(void)
         snprintf(base, sizeof base, "%s/.jq", home);
     }
     snprintf(queue_dir, sizeof queue_dir, "%s/queue", base);
-    snprintf(logs, sizeof logs, "%s/logs", base);
-    snprintf(logs_dir, sizeof logs_dir, "%s", logs);
-    if (make_dir(base) || make_dir(queue_dir) || make_dir(logs))
+    snprintf(logs_dir, sizeof logs_dir, "%s/logs", base);
+
+    if (make_dir(base) || make_dir(queue_dir) || make_dir(logs_dir))
         return -1;
     return 0;
+}
+
+const char *job_logs_dir(void)
+{
+    return logs_dir;
 }
 
 static void job_path(int id, char *buf, size_t size)
@@ -60,9 +66,9 @@ int job_save(const Job *j)
         return -1;
     }
     fprintf(f, "command=%s\npriority=%d\nretries=%d\nattempts=%d\n"
-               "timeout=%d\nstate=%s\ncreated=%ld\n",
+               "timeout=%d\nafter=%d\nstate=%s\ncreated=%ld\nnext_try=%ld\n",
             j->command, j->priority, j->retries, j->attempts,
-            j->timeout, j->state, (long)j->created);
+            j->timeout, j->after, j->state, (long)j->created, (long)j->next_try);
 
     if (fclose(f) != 0) {
         perror("jq: cannot write job");
@@ -104,8 +110,10 @@ int job_load(int id, Job *j)
         else if (strcmp(key, "retries")  == 0) j->retries  = atoi(val);
         else if (strcmp(key, "attempts") == 0) j->attempts = atoi(val);
         else if (strcmp(key, "timeout")  == 0) j->timeout  = atoi(val);
+        else if (strcmp(key, "after")    == 0) j->after    = atoi(val);
         else if (strcmp(key, "state")    == 0) snprintf(j->state, sizeof j->state, "%s", val);
         else if (strcmp(key, "created")  == 0) j->created  = (time_t)atol(val);
+        else if (strcmp(key, "next_try") == 0) j->next_try = (time_t)atol(val);
     }
     fclose(f);
     return 0;
@@ -182,8 +190,4 @@ int prio_parse(const char *s)
     if (strcmp(s, "medium") == 0 || strcmp(s, "med") == 0) return 1;
     if (strcmp(s, "low") == 0)    return 0;
     return -1;
-}
-const char *job_logs_dir(void)
-{
-    return logs_dir;
 }
